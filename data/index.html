@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inteligentný skleník – IoT Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>🌿 Inteligentný skleník</h1>
+      <p class="subtitle">IoT dashboard · zariadenie <span id="device-id">greenhouse-01</span></p>
+    </div>
+    <div class="status-group">
+      <button type="button" class="btn btn-ghost" id="theme-btn" aria-pressed="false">🌙 Tmavý režim</button>
+      <span id="conn-badge" class="badge badge-online">Online</span>
+      <span id="tick-info" class="muted">krok 0</span>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- Upozornenia -->
+    <section id="alerts" class="alerts" aria-live="polite" hidden></section>
+
+    <!-- Merané veličiny -->
+    <section class="sensors" aria-label="Merané veličiny">
+      <article class="card sensor" data-sensor="temperature">
+        <div class="sensor-head"><span>🌡️ Teplota vzduchu</span><span class="chip" data-chip>OK</span></div>
+        <div class="sensor-value"><span data-value>--</span><small>°C</small></div>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </article>
+      <article class="card sensor" data-sensor="humidity">
+        <div class="sensor-head"><span>💧 Vlhkosť vzduchu</span><span class="chip" data-chip>OK</span></div>
+        <div class="sensor-value"><span data-value>--</span><small>%</small></div>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </article>
+      <article class="card sensor" data-sensor="soilMoisture">
+        <div class="sensor-head"><span>🌱 Vlhkosť pôdy</span><span class="chip" data-chip>OK</span></div>
+        <div class="sensor-value"><span data-value>--</span><small>%</small></div>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </article>
+      <article class="card sensor" data-sensor="light">
+        <div class="sensor-head"><span>☀️ Osvetlenie</span><span class="chip" data-chip>OK</span></div>
+        <div class="sensor-value"><span data-value>--</span><small>%</small></div>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </article>
+      <article class="card sensor" data-sensor="waterTank">
+        <div class="sensor-head"><span>🪣 Zásobník vody</span><span class="chip" data-chip>OK</span></div>
+        <div class="sensor-value"><span data-value>--</span><small>%</small></div>
+        <div class="meter"><div class="meter-fill" data-fill></div></div>
+      </article>
+    </section>
+
+    <!-- Ľavý stĺpec: ovládanie a automatika -->
+    <div class="col">
+      <section class="card" aria-label="Ručné ovládanie zariadení">
+        <h2>Ručné ovládanie</h2>
+        <div class="control-row">
+          <div>
+            <strong>🌀 Vetranie</strong>
+            <div class="muted" id="vent-state">Vypnuté</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Vetranie" data-actuator="vent"></button>
+        </div>
+        <div class="control-row">
+          <div>
+            <strong>🚿 Zavlažovanie</strong>
+            <div class="muted" id="irrigation-state">Vypnuté</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Zavlažovanie" data-actuator="irrigation"></button>
+        </div>
+        <div class="control-row">
+          <div>
+            <strong>💡 Prisvetľovanie</strong>
+            <div class="muted" id="lamp-state">Vypnuté</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Prisvetľovanie" data-actuator="lamp"></button>
+        </div>
+        <div class="control-row">
+          <div>
+            <strong>🔥 Kúrenie</strong>
+            <div class="muted" id="heater-state">Vypnuté</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Kúrenie" data-actuator="heater"></button>
+        </div>
+        <div class="control-row">
+          <div>
+            <strong>⛱️ Tienenie</strong>
+            <div class="muted" id="shade-state">Vypnuté</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Tienenie" data-actuator="shade"></button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="refill-btn">🪣 Doplniť vodu</button>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-label="Automatika">
+        <h2>Automatika</h2>
+        <p class="muted hint">Keď je automatika zapnutá, príslušné zariadenie sa ručne neovláda.</p>
+
+        <div class="control-row">
+          <div>
+            <strong>⚙️ Automatické vetranie</strong>
+            <div class="muted">Vetranie sa zapne nad cieľovou teplotou</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Automatické vetranie" data-auto="autoMode"></button>
+        </div>
+        <div class="slider-block">
+          <label for="rg-targetTemperature"><strong>Cieľová teplota</strong></label>
+          <div class="slider-row">
+            <input type="range" id="rg-targetTemperature" min="15" max="30" step="0.5" value="25" data-setting="targetTemperature" aria-label="Cieľová teplota, posuvník">
+            <div class="number-wrap">
+              <input type="text" id="in-targetTemperature" inputmode="decimal" value="25" data-setting="targetTemperature" aria-describedby="err-targetTemperature" aria-label="Cieľová teplota v °C">
+              <span class="muted">°C</span>
+            </div>
+          </div>
+          <p id="err-targetTemperature" class="error" role="alert" hidden></p>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <strong>⚙️ Automatické zavlažovanie</strong>
+            <div class="muted">Zapne sa pri nedostatku vody v pôde</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Automatické zavlažovanie" data-auto="autoIrrigation"></button>
+        </div>
+        <div class="slider-block threshold-block">
+          <label for="rg-soilThreshold">Zapnúť pod vlhkosťou pôdy</label>
+          <div class="slider-row">
+            <input type="range" id="rg-soilThreshold" min="10" max="60" step="1" value="30" data-setting="soilThreshold" aria-label="Zapnúť pod vlhkosťou pôdy, posuvník">
+            <div class="number-wrap">
+              <input type="text" id="in-soilThreshold" inputmode="decimal" value="30" data-setting="soilThreshold" aria-describedby="err-soilThreshold" aria-label="Zapnúť pod vlhkosťou pôdy">
+              <span class="muted">%</span>
+            </div>
+          </div>
+        </div>
+        <p id="err-soilThreshold" class="error" role="alert" hidden></p>
+
+        <div class="control-row">
+          <div>
+            <strong>⚙️ Ochrana pred mrazom</strong>
+            <div class="muted">Elektrický ohrievač pri nízkej teplote</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Ochrana pred mrazom" data-auto="autoHeating"></button>
+        </div>
+        <div class="slider-block threshold-block">
+          <label for="rg-heatThreshold">Zapnúť kúrenie pod teplotou</label>
+          <div class="slider-row">
+            <input type="range" id="rg-heatThreshold" min="2" max="15" step="0.5" value="10" data-setting="heatThreshold" aria-label="Zapnúť kúrenie pod teplotou, posuvník">
+            <div class="number-wrap">
+              <input type="text" id="in-heatThreshold" inputmode="decimal" value="10" data-setting="heatThreshold" aria-describedby="err-heatThreshold" aria-label="Zapnúť kúrenie pod teplotou">
+              <span class="muted">°C</span>
+            </div>
+          </div>
+        </div>
+        <p id="err-heatThreshold" class="error" role="alert" hidden></p>
+
+        <div class="control-row">
+          <div>
+            <strong>⚙️ Automatické tienenie</strong>
+            <div class="muted">Tieniaca sieť pri prehriatí</div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Automatické tienenie" data-auto="autoShading"></button>
+        </div>
+        <div class="slider-block threshold-block">
+          <label for="rg-shadeThreshold">Zatiahnuť tienenie nad teplotou</label>
+          <div class="slider-row">
+            <input type="range" id="rg-shadeThreshold" min="25" max="40" step="0.5" value="30" data-setting="shadeThreshold" aria-label="Zatiahnuť tienenie nad teplotou, posuvník">
+            <div class="number-wrap">
+              <input type="text" id="in-shadeThreshold" inputmode="decimal" value="30" data-setting="shadeThreshold" aria-describedby="err-shadeThreshold" aria-label="Zatiahnuť tienenie nad teplotou">
+              <span class="muted">°C</span>
+            </div>
+          </div>
+        </div>
+        <p id="err-shadeThreshold" class="error" role="alert" hidden></p>
+      </section>
+    </div>
+
+    <!-- Pravý stĺpec: graf, JSON, udalosti -->
+    <div class="col">
+      <section class="card chart" aria-label="Vývoj teploty">
+        <h2>Vývoj teploty</h2>
+        <svg id="spark" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="Graf teploty za posledné merania">
+          <line id="spark-target" x1="0" x2="300" y1="45" y2="45" class="spark-target"></line>
+          <polyline id="spark-line" points="" class="spark-line"></polyline>
+        </svg>
+        <p class="muted">Prerušovaná čiara = cieľová teplota</p>
+      </section>
+
+      <section class="card json" aria-label="Stav zariadenia vo formáte JSON">
+        <h2>Stav zariadenia (JSON)</h2>
+        <pre id="json-view" tabindex="0"></pre>
+        <label for="json-input"><strong>Načítať stav z JSON</strong></label>
+        <textarea id="json-input" rows="4" spellcheck="false" placeholder="Vložte JSON stav zariadenia…"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn" id="json-load">Načítať</button>
+          <button type="button" class="btn btn-ghost" id="json-copy">Vložiť aktuálny</button>
+        </div>
+        <p id="json-error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section class="card events" aria-label="Simulácia a udalosti">
+        <h2>Simulácia a udalosti</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-danger" id="offline-btn">Simulovať výpadok zariadenia</button>
+        </div>
+        <ul id="log" class="log"></ul>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="footer muted">
+    Laboratórny tréning – Digitálne technológie · Lukáš Maximovič · simulované zariadenie (bez ESP8266)
+  </footer>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
