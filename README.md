@@ -63,7 +63,7 @@ Overenie: `git --version`, `node --version`, `make --version`.
 ## Lokálne spustenie
 
 ```
-git clone https://github.com/MENO/iot-dashboard.git
+git clone https://github.com/Rugie12/iot-dashboard.git
 cd iot-dashboard
 make run
 ```
