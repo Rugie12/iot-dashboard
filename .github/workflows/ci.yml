@@ -1,0 +1,33 @@
+name: CI
+
+# Spúšťa sa pri každom push aj pri Pull Requeste
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Získanie zdrojového kódu
+        uses: actions/checkout@v4
+
+      - name: Príprava Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Kontrola syntaxe
+        run: make check
+
+      - name: Automatizované testy
+        run: make test
+
+      - name: Zostavenie projektu
+        run: make build
+
+      - name: Uloženie výsledku (dist/)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-dist
+          path: dist/
